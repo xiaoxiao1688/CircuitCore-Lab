@@ -1,72 +1,55 @@
-import mimetypes
-import json
-import traceback
+from __future__ import annotations
+
+from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import json
+import webbrowser
 
-from simulator import simulate_circuit
+from simulator import bootstrap_payload, simulate_payload
 
 
-ROOT = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
-PORT = 8765
+PORT = 8000
+ROOT = Path(__file__).resolve().parent
 
 
-class DevHandler(SimpleHTTPRequestHandler):
+class AppHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
-    def end_headers(self):
-        self.send_header("Cache-Control", "no-store, max-age=0")
-        super().end_headers()
-
-    def do_POST(self):
-        if self.path.rstrip("/") == "/api/simulate":
-            self.handle_simulation_request()
+    def do_GET(self) -> None:
+        if self.path == "/api/bootstrap":
+            self.respond_json(bootstrap_payload())
             return
-        self.send_error(404, "Not Found")
+        super().do_GET()
 
-    def guess_type(self, path):
-        ext = Path(path).suffix.lower()
-        if ext == ".js":
-          return "application/javascript; charset=utf-8"
-        if ext == ".css":
-          return "text/css; charset=utf-8"
-        if ext == ".html":
-          return "text/html; charset=utf-8"
-        return mimetypes.guess_type(path)[0] or "application/octet-stream"
-
-    def handle_simulation_request(self):
-        try:
-            content_length = int(self.headers.get("Content-Length", "0"))
-        except ValueError:
-            self.send_json({"ok": False, "error": "Invalid Content-Length"}, status=400)
+    def do_POST(self) -> None:
+        if self.path != "/api/simulate":
+            self.send_error(HTTPStatus.NOT_FOUND, "Unknown API endpoint")
             return
 
+        length = int(self.headers.get("Content-Length", "0"))
+        raw_body = self.rfile.read(length)
         try:
-            raw_body = self.rfile.read(content_length) if content_length > 0 else b"{}"
             payload = json.loads(raw_body.decode("utf-8"))
         except json.JSONDecodeError:
-            self.send_json({"ok": False, "error": "请求体不是合法 JSON。"}, status=400)
-            return
-        except UnicodeDecodeError:
-            self.send_json({"ok": False, "error": "请求体编码必须为 UTF-8。"}, status=400)
+            self.respond_json({"ok": False, "error": "Invalid JSON payload."}, status=HTTPStatus.BAD_REQUEST)
             return
 
         try:
-            result = simulate_circuit(payload)
-            self.send_json(result, status=200)
-        except Exception as exc:
-            traceback.print_exc()
-            self.send_json(
-                {
-                    "ok": False,
-                    "error": f"Python 仿真器异常: {exc}",
-                },
-                status=500,
+            result = simulate_payload(payload)
+        except Exception as error:  # pragma: no cover
+            self.respond_json(
+                {"ok": False, "error": f"Backend simulation failed: {error}"},
+                status=HTTPStatus.INTERNAL_SERVER_ERROR,
             )
+            return
 
-    def send_json(self, payload, status=200):
+        status = HTTPStatus.OK if result.get("ok") else HTTPStatus.BAD_REQUEST
+        self.respond_json(result, status=status)
+
+    def respond_json(self, payload: dict[str, object], status: HTTPStatus = HTTPStatus.OK) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -75,7 +58,15 @@ class DevHandler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
 
-if __name__ == "__main__":
-    server = ThreadingHTTPServer((HOST, PORT), DevHandler)
-    print(f"Serving on http://{HOST}:{PORT}")
+def main() -> None:
+    server = ThreadingHTTPServer((HOST, PORT), AppHandler)
+    print(f"Serving {ROOT} at http://{HOST}:{PORT}")
+    try:
+        webbrowser.open(f"http://{HOST}:{PORT}")
+    except Exception:
+        pass
     server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()
