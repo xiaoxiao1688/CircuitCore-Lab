@@ -1,39 +1,56 @@
-# Circuit Backend Lab
+# CircuitCore Workbench
 
-This project is intentionally frontend-light and backend-heavy.
+This repo was rebuilt as a backend-first circuit workbench.
 
-The browser only does four things:
+The goal is not a visual editor first. The goal is a real electrical backend first:
 
-- show the fixed board nodes
-- let the user place components between two nodes
-- send the current level plus placed components to the backend
-- render backend analysis and validation results
+- compile placements into a netlist
+- collapse ideal conductors into electrical nets
+- solve steady-state DC with PySpice/ngspice first
+- fall back to the built-in modified nodal analysis solver if SPICE execution fails
+- compute node voltages, branch currents, and power
+- report floating parts, bypassed parts, open switches, and near-short conditions
 
-The Python backend owns everything important:
+## Current Scope
 
-- component library
-- level definitions
-- graph construction
-- path enumeration
-- branch current estimation
-- short-circuit detection
-- floating component detection
-- level-specific validation and diagnostics
+Supported today:
+
+- battery
+- pulse source
+- wire
+- switch
+- resistor
+- lamp
+- fuse
+- LED placeholder
+- capacitor
+
+Backend modules:
+
+- `backend/catalog.py`: board and component library
+- `backend/workbench.py`: analysis request and probe normalization
+- `backend/netlist.py`: placement normalization and netlist compilation
+- `backend/solver.py`: PySpice/ngspice path plus built-in DC fallback
+- `backend/probes.py`: probe readout binding
+- `backend/transient.py`: transient analysis framework placeholder
+- `backend/diagnostics.py`: engineering findings and highlight targets
+- `backend/api.py`: HTTP payload assembly
 
 ## Run
 
-Use the Python launcher on Windows:
-
 ```powershell
-py -3 .\dev_server.py
+& 'C:\Users\admin\AppData\Local\Programs\Python\Python312\python.exe' -m venv .venv
+.\.venv\Scripts\Activate.ps1
+& .\.venv\Scripts\python.exe .\dev_server.py
 ```
 
 Then open `http://127.0.0.1:8000`.
 
-## Structure
+## Roadmap
 
-- `dev_server.py`: static file server plus JSON API
-- `simulator.py`: circuit model, analysis and level validation
-- `index.html`: minimal UI shell
-- `scripts/app.js`: thin client
-- `styles/main.css`: plain layout styling
+Next meaningful backend steps:
+
+1. nonlinear diode and LED model
+2. capacitor / RC transient solver
+3. branch current waveform probes for capacitors and switches
+4. saved projects instead of transient browser state

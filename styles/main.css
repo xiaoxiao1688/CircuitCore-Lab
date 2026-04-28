@@ -5,7 +5,7 @@
 body {
   margin: 0;
   font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
-  background: #f3f3f3;
+  background: #f2f2f2;
   color: #1f1f1f;
 }
 
@@ -29,8 +29,8 @@ button {
 .topbar {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
   gap: 16px;
+  align-items: flex-start;
   margin-bottom: 16px;
   padding: 16px;
 }
@@ -38,7 +38,6 @@ button {
 .topbar h1,
 .panel h2,
 .panel h3,
-.panel h4,
 .panel p,
 .panel ul {
   margin: 0;
@@ -46,7 +45,7 @@ button {
 
 .layout {
   display: grid;
-  grid-template-columns: 260px 1fr 360px;
+  grid-template-columns: 300px 1fr 380px;
   gap: 16px;
 }
 
@@ -84,9 +83,11 @@ button {
 }
 
 .actions button,
-#palette-list button,
+.actions select,
+.waveform-toolbar button,
+.palette-card button,
 .component-chip button {
-  border: 1px solid #bdbdbd;
+  border: 1px solid #bcbcbc;
   background: #f7f7f7;
   padding: 8px 12px;
   cursor: pointer;
@@ -96,39 +97,13 @@ button {
   background: #ffffff;
 }
 
-.badge {
-  display: inline-block;
-  padding: 4px 10px;
-  border: 1px solid #bdbdbd;
-  background: #f7f7f7;
-  font-size: 12px;
-}
-
-.badge.pass {
-  color: #12632c;
-  border-color: #9bc7a4;
-  background: #eff8f1;
-}
-
-.badge.fail {
-  color: #9a2b1b;
-  border-color: #dca193;
-  background: #fff1ed;
-}
-
-.board-layout {
-  display: grid;
-  grid-template-columns: 240px 1fr;
-  gap: 12px;
-}
-
 .board-area {
   position: relative;
   min-height: 420px;
-  border: 1px solid #cccccc;
+  border: 1px solid #cdcdcd;
   background:
-    linear-gradient(90deg, #ececec 1px, transparent 1px) 0 0 / 78px 78px,
-    linear-gradient(#ececec 1px, transparent 1px) 0 0 / 78px 78px,
+    linear-gradient(90deg, #e8e8e8 1px, transparent 1px) 0 0 / 78px 78px,
+    linear-gradient(#e8e8e8 1px, transparent 1px) 0 0 / 78px 78px,
     #fafafa;
 }
 
@@ -150,20 +125,25 @@ button {
   height: 20px;
   margin-left: -10px;
   margin-top: -10px;
+  border: 2px solid #1f1f1f;
   border-radius: 50%;
-  border: 2px solid #242424;
   background: #ffffff;
-  cursor: pointer;
   pointer-events: auto;
+  cursor: pointer;
 }
 
 .node.selected {
-  background: #f5e5c8;
+  background: #f4e1b7;
 }
 
 .node.error {
-  border-color: #b33a28;
+  border-color: #b03a28;
   background: #ffd8d1;
+}
+
+.node.probe {
+  border-color: #175b96;
+  background: #dcecff;
 }
 
 .node span {
@@ -173,8 +153,8 @@ button {
   transform: translateX(-50%);
   min-width: 40px;
   text-align: center;
-  font-size: 12px;
   color: #666666;
+  font-size: 12px;
 }
 
 .wire {
@@ -184,23 +164,28 @@ button {
 }
 
 .wire.error {
-  stroke: #b33a28;
+  stroke: #b03a28;
 }
 
 .component-chip {
   position: absolute;
   transform: translate(-50%, -50%);
-  min-width: 108px;
+  min-width: 110px;
   padding: 8px;
-  border: 1px solid #bdbdbd;
+  border: 1px solid #bcbcbc;
   background: #ffffff;
   text-align: center;
   pointer-events: auto;
 }
 
 .component-chip.error {
-  border-color: #b33a28;
+  border-color: #b03a28;
   background: #fff1ed;
+}
+
+.component-chip.probe {
+  border-color: #175b96;
+  background: #edf5ff;
 }
 
 .component-chip small {
@@ -209,17 +194,49 @@ button {
   color: #666666;
 }
 
-.result-block + .result-block {
+.result-block + .result-block,
+.notes {
   margin-top: 18px;
   padding-top: 18px;
-  border-top: 1px solid #ececec;
+  border-top: 1px solid #ebebeb;
 }
 
-.columns {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-  margin-top: 12px;
+.palette-card,
+.metric {
+  border: 1px solid #e0e0e0;
+  background: #fafafa;
+  padding: 10px;
+}
+
+.palette-card button.selected {
+  border-color: #505050;
+  background: #ececec;
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border: 1px solid #bdbdbd;
+  background: #f7f7f7;
+  font-size: 12px;
+}
+
+.badge.pass {
+  color: #1b6d31;
+  border-color: #97c59e;
+  background: #edf8ef;
+}
+
+.badge.warn {
+  color: #875600;
+  border-color: #d3b067;
+  background: #fff7df;
+}
+
+.badge.fail {
+  color: #9a2f1b;
+  border-color: #d49a90;
+  background: #fff0ed;
 }
 
 ul {
@@ -231,41 +248,111 @@ li {
   line-height: 1.5;
 }
 
-.metric {
+.waveform-panel {
+  margin-top: 12px;
+  border: 1px solid #d8d8d8;
+  background: #fafafa;
+  padding: 8px;
+}
+
+.waveform-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+#waveform-chart {
+  display: block;
+  width: 100%;
+  height: 180px;
+}
+
+#waveform-chart .axis {
+  stroke: #999999;
+  stroke-width: 1;
+}
+
+#waveform-chart .grid {
+  stroke: #dddddd;
+  stroke-width: 1;
+}
+
+#waveform-chart .axis-label {
+  fill: #555555;
+  font-size: 10px;
+}
+
+#waveform-trace-list .legend-on,
+#waveform-trace-list .legend-off {
+  list-style: none;
+  margin-left: -18px;
   padding: 8px 10px;
   border: 1px solid #e2e2e2;
   background: #fafafa;
 }
 
-.level-card,
-.palette-card {
-  width: 100%;
-  text-align: left;
-  border: 1px solid #dddddd;
-  background: #fafafa;
-  padding: 10px;
+#waveform-trace-list .legend-off {
+  opacity: 0.65;
 }
 
-.level-card {
-  cursor: pointer;
+.legend-toggle {
+  margin-right: 8px;
 }
 
-.level-card.active {
-  border-color: #444444;
-  background: #f0f0f0;
+#waveform-chart .crosshair-v {
+  stroke: #666666;
+  stroke-width: 1;
+  stroke-dasharray: 3, 2;
 }
 
-.palette-card button.selected {
-  border-color: #6f6f6f;
-  background: #ebebeb;
+.waveform-tooltip {
+  position: fixed;
+  z-index: 1000;
+  background: #1f1f1f;
+  color: #ffffff;
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.6;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  white-space: nowrap;
 }
 
-@media (max-width: 1180px) {
+.waveform-tooltip .tooltip-time {
+  font-weight: bold;
+  margin-bottom: 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #444444;
+}
+
+.waveform-tooltip .tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.waveform-tooltip .tooltip-color {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.waveform-tooltip .tooltip-label {
+  color: #aaaaaa;
+}
+
+.waveform-tooltip .tooltip-value {
+  font-weight: 500;
+  margin-left: auto;
+}
+
+@media (max-width: 1200px) {
   .layout {
-    grid-template-columns: 1fr;
-  }
-
-  .board-layout {
     grid-template-columns: 1fr;
   }
 }
