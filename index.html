@@ -3,92 +3,118 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Circuit Backend Lab</title>
+    <title>CircuitCore Workbench</title>
     <link rel="stylesheet" href="./styles/main.css" />
   </head>
   <body>
     <main class="shell">
       <header class="topbar">
         <div>
-          <h1>Circuit Backend Lab</h1>
-          <p id="project-description">
-            Minimal frontend, backend-owned analysis, diagnostics and level validation.
-          </p>
+          <h1>CircuitCore Workbench</h1>
+          <p id="project-description">Loading backend workbench metadata.</p>
         </div>
         <div class="actions">
-          <button id="simulate-button">Run Backend</button>
-          <button id="reset-button" class="ghost">Reset Level</button>
+          <select id="analysis-mode-select">
+            <option value="dc_operating_point">DC Operating Point</option>
+            <option value="transient_preview">Transient Preview</option>
+          </select>
+          <input id="transient-stop-input" type="number" step="0.001" min="0.000001" value="0.01" />
+          <input id="transient-step-input" type="number" step="0.0001" min="0.0000001" value="0.001" />
+          <button id="analyze-button">Run Analysis</button>
+          <button id="reset-button" class="ghost">Clear Bench</button>
         </div>
       </header>
 
       <section class="layout">
         <aside class="panel">
-          <h2>Levels</h2>
-          <div id="level-list" class="stack"></div>
+          <h2>Component Library</h2>
+          <div id="palette-list" class="stack"></div>
+          <section class="panel-sub notes">
+            <h3>Solver Notes</h3>
+            <ul id="solver-notes"></ul>
+          </section>
+          <section class="panel-sub notes">
+            <h3>Probe Tools</h3>
+            <button id="add-voltage-probe-button" type="button">Add Node Voltage Probe</button>
+            <button id="add-current-probe-button" type="button">Add Branch Current Probe</button>
+            <p id="probe-hint" class="muted">Probe mode is idle.</p>
+            <ul id="probe-list"></ul>
+          </section>
         </aside>
 
         <section class="panel panel-wide">
           <div class="board-head">
             <div>
-              <h2 id="level-title">Level</h2>
-              <p id="level-description"></p>
+              <h2>Workbench</h2>
+              <p id="placement-hint" class="muted">Select a component, then click two nodes to place it.</p>
             </div>
-            <p id="placement-hint" class="muted">Select a component, then click two nodes.</p>
           </div>
 
-          <div class="board-layout">
-            <div class="panel-sub">
-              <h3>Inventory</h3>
-              <div id="palette-list" class="stack"></div>
-            </div>
-
-            <div class="board-area">
-              <svg id="wire-layer" viewBox="0 0 780 420" preserveAspectRatio="none"></svg>
-              <div id="node-layer" class="node-layer"></div>
-              <div id="component-layer" class="component-layer"></div>
-            </div>
+          <div class="board-area">
+            <svg id="wire-layer" viewBox="0 0 780 420" preserveAspectRatio="none"></svg>
+            <div id="node-layer" class="node-layer"></div>
+            <div id="component-layer" class="component-layer"></div>
           </div>
 
           <div class="panel-sub">
-            <h3>Goals</h3>
-            <ul id="goal-list"></ul>
+            <h3>Placed Components</h3>
+            <ul id="placed-list"></ul>
           </div>
         </section>
 
         <aside class="panel">
           <div class="status-line">
-            <h2>Backend Result</h2>
-            <span id="feedback-badge" class="badge">IDLE</span>
+            <h2>Backend Findings</h2>
+            <span id="status-badge" class="badge">IDLE</span>
           </div>
 
           <section class="result-block">
-            <h3>Validation</h3>
-            <p id="feedback-summary" class="muted"></p>
-            <div class="columns">
-              <div>
-                <h4>Pass</h4>
-                <ul id="feedback-pass"></ul>
-              </div>
-              <div>
-                <h4>Fail</h4>
-                <ul id="feedback-fail"></ul>
-              </div>
-            </div>
+            <h3>Summary</h3>
+            <p id="summary-text" class="muted">No analysis yet.</p>
+            <ul id="finding-list"></ul>
           </section>
 
           <section class="result-block">
             <h3>Metrics</h3>
-            <div id="analysis-metrics" class="stack"></div>
+            <div id="metric-list" class="stack"></div>
           </section>
 
           <section class="result-block">
-            <h3>Branches</h3>
-            <ul id="analysis-branches"></ul>
+            <h3>Project Summary</h3>
+            <ul id="project-summary-list"></ul>
           </section>
 
           <section class="result-block">
-            <h3>Placed Components</h3>
-            <ul id="placed-list"></ul>
+            <h3>Node Voltages</h3>
+            <ul id="node-voltage-list"></ul>
+          </section>
+
+          <section class="result-block">
+            <h3>Branch Currents</h3>
+            <ul id="branch-list"></ul>
+          </section>
+
+          <section class="result-block">
+            <h3>Probe Readout</h3>
+            <ul id="probe-result-list"></ul>
+          </section>
+
+          <section class="result-block">
+            <h3>Transient Framework</h3>
+            <p id="transient-summary" class="muted">No transient request yet.</p>
+            <ul id="transient-step-list"></ul>
+            <div class="waveform-toolbar">
+              <button id="waveform-pan-left-button" type="button">Pan Left</button>
+              <button id="waveform-zoom-in-button" type="button">Zoom In</button>
+              <button id="waveform-zoom-out-button" type="button">Zoom Out</button>
+              <button id="waveform-pan-right-button" type="button">Pan Right</button>
+              <button id="waveform-reset-button" type="button">Reset View</button>
+            </div>
+            <p id="waveform-meta" class="muted">No waveform loaded.</p>
+            <div class="waveform-panel">
+              <svg id="waveform-chart" viewBox="0 0 320 180" preserveAspectRatio="none"></svg>
+            </div>
+            <ul id="waveform-trace-list"></ul>
           </section>
         </aside>
       </section>

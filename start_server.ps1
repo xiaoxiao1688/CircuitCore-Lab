@@ -1,1 +1,1 @@
-py -3 .\dev_server.py
+& ".\.venv\Scripts\python.exe" .\dev_server.py
