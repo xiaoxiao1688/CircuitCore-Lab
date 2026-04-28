@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import numpy as np
+
 from .models import AnalysisRequest, Probe, as_float
 from .spice_builder import EPSILON, build_circuit_for_spice
 
@@ -206,4 +208,24 @@ def branch_current_trace(
             return None
         waveform = analysis.branches[branch_name].as_ndarray()
         return [float(waveform[index]) for index in indices]
+    if branch["model"] == "capacitor":
+        voltage_a = analysis.nodes[str(branch["nodeA"].lower())].as_ndarray() if branch["nodeA"] != ground_net else None
+        voltage_b = analysis.nodes[str(branch["nodeB"].lower())].as_ndarray() if branch["nodeB"] != ground_net else None
+        capacitance = max(as_float(branch["parameters"].get("capacitance"), 1e-6), EPSILON)
+        time_axis = analysis.time.as_ndarray()
+
+        if voltage_a is None:
+            va = np.zeros_like(time_axis)
+        else:
+            va = voltage_a
+        if voltage_b is None:
+            vb = np.zeros_like(time_axis)
+        else:
+            vb = voltage_b
+
+        v_cap = va - vb
+        dv_dt = np.gradient(v_cap, time_axis)
+        i_cap = capacitance * dv_dt
+
+        return [float(i_cap[index]) for index in indices]
     return None
