@@ -594,6 +594,8 @@
     const points = slicedTraces.flatMap((trace) => trace.values || []);
     if (!points.length) {
       state.waveformRenderContext = null;
+      state.waveformHover = { active: false, timeIndex: null };
+      hideWaveformTooltip();
       return;
     }
 
@@ -625,12 +627,6 @@
       palette,
       view,
     };
-
-    if (state.waveformHover.active && state.waveformHover.timeIndex !== null) {
-      if (state.waveformHover.timeIndex >= time.length) {
-        state.waveformHover.timeIndex = Math.max(0, time.length - 1);
-      }
-    }
 
     appendWaveformGrid(width, height, padX, padY, minX, maxX, minY, maxY);
 
