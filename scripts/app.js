@@ -626,6 +626,12 @@
       view,
     };
 
+    if (state.waveformHover.active && state.waveformHover.timeIndex !== null) {
+      if (state.waveformHover.timeIndex >= time.length) {
+        state.waveformHover.timeIndex = Math.max(0, time.length - 1);
+      }
+    }
+
     appendWaveformGrid(width, height, padX, padY, minX, maxX, minY, maxY);
 
     slicedTraces.forEach((trace, index) => {
@@ -798,7 +804,19 @@
     }
 
     const timeIndex = state.waveformHover.timeIndex;
+    if (timeIndex < 0 || timeIndex >= ctx.time.length) {
+      hideWaveformTooltip();
+      hoverGroup.style.display = "none";
+      return;
+    }
+
     const currentTime = ctx.time[timeIndex];
+    if (currentTime === undefined || currentTime === null) {
+      hideWaveformTooltip();
+      hoverGroup.style.display = "none";
+      return;
+    }
+
     const x = ctx.padX + ((currentTime - ctx.minX) / ctx.xSpan) * (ctx.width - ctx.padX * 2);
 
     hoverGroup.style.display = "block";
