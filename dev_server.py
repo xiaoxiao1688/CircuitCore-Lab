@@ -6,7 +6,7 @@ from pathlib import Path
 import json
 import webbrowser
 
-from simulator import bootstrap_payload, simulate_payload
+from backend import analyze_payload, bootstrap_payload
 
 
 HOST = "127.0.0.1"
@@ -25,7 +25,7 @@ class AppHandler(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self) -> None:
-        if self.path != "/api/simulate":
+        if self.path != "/api/analyze":
             self.send_error(HTTPStatus.NOT_FOUND, "Unknown API endpoint")
             return
 
@@ -38,10 +38,10 @@ class AppHandler(SimpleHTTPRequestHandler):
             return
 
         try:
-            result = simulate_payload(payload)
+            result = analyze_payload(payload)
         except Exception as error:  # pragma: no cover
             self.respond_json(
-                {"ok": False, "error": f"Backend simulation failed: {error}"},
+                {"ok": False, "error": f"Backend analysis failed: {error}"},
                 status=HTTPStatus.INTERNAL_SERVER_ERROR,
             )
             return
