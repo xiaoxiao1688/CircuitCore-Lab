@@ -580,7 +580,6 @@
     }
 
     const width = 320;
-    const height = 180;
     const padX = 28;
     const padY = 18;
     const palette = ["#175b96", "#b03a28", "#1b6d31", "#875600"];
@@ -591,79 +590,107 @@
       ...trace,
       values: (trace.values || []).slice(view.startIndex, view.endIndex + 1),
     }));
-    const points = slicedTraces.flatMap((trace) => trace.values || []);
-    if (!points.length) {
-      state.waveformRenderContext = null;
-      clearWaveformHover();
-      return;
-    }
-
-    let minY = Math.min(...points);
-    let maxY = Math.max(...points);
-    if (minY === maxY) {
-      minY -= 1;
-      maxY += 1;
-    }
-
+    
+    // 按单位分组
+    const tracesByUnit = {};
+    slicedTraces.forEach(trace => {
+      const unit = trace.unit || "unknown";
+      if (!tracesByUnit[unit]) {
+        tracesByUnit[unit] = [];
+      }
+      tracesByUnit[unit].push(trace);
+    });
+    
+    const units = Object.keys(tracesByUnit);
+    const subplotHeight = 180 / units.length;
+    
     const minX = time.length ? time[0] : 0;
     const maxX = time.length ? time[time.length - 1] : 1;
     const xSpan = Math.max(maxX - minX, 1e-9);
-    const ySpan = Math.max(maxY - minY, 1e-9);
-
-    state.waveformRenderContext = {
-      width,
-      height,
-      padX,
-      padY,
-      minX,
-      maxX,
-      minY,
-      maxY,
-      xSpan,
-      ySpan,
-      time,
-      slicedTraces,
-      palette,
-      view,
-    };
-
-    appendWaveformGrid(width, height, padX, padY, minX, maxX, minY, maxY);
-
-    slicedTraces.forEach((trace, index) => {
-      const values = trace.values || [];
-      if (!values.length) {
+    
+    // 准备渲染上下文
+    const subplotContexts = [];
+    let currentY = 0;
+    
+    // 为每个单位创建子图
+    units.forEach((unit, unitIndex) => {
+      const unitTraces = tracesByUnit[unit];
+      const points = unitTraces.flatMap((trace) => trace.values || []);
+      
+      if (!points.length) {
+        currentY += subplotHeight;
         return;
       }
-      const d = values
-        .map((value, pointIndex) => {
-          const x = padX + (((time[pointIndex] ?? minX) - minX) / xSpan) * (width - padX * 2);
-          const y = height - padY - ((value - minY) / ySpan) * (height - padY * 2);
-          return `${pointIndex === 0 ? "M" : "L"} ${x.toFixed(2)} ${y.toFixed(2)}`;
-        })
-        .join(" ");
+      
+      let minY = Math.min(...points);
+      let maxY = Math.max(...points);
+      if (minY === maxY) {
+        minY -= 1;
+        maxY += 1;
+      }
+      
+      const ySpan = Math.max(maxY - minY, 1e-9);
+      const subplotY = currentY;
+      
+      // 绘制子图网格
+      appendWaveformGrid(width, subplotHeight, padX, padY, minX, maxX, minY, maxY, subplotY);
+      
+      // 绘制波形
+      unitTraces.forEach((trace, traceIndex) => {
+        const values = trace.values || [];
+        if (!values.length) {
+          return;
+        }
+        
+        const d = values
+          .map((value, pointIndex) => {
+            const x = padX + (((time[pointIndex] ?? minX) - minX) / xSpan) * (width - padX * 2);
+            const y = subplotY + subplotHeight - padY - ((value - minY) / ySpan) * (subplotHeight - padY * 2);
+            return `${pointIndex === 0 ? "M" : "L"} ${x.toFixed(2)} ${y.toFixed(2)}`;
+          })
+          .join(" ");
 
-      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      path.setAttribute("d", d);
-      path.setAttribute("fill", "none");
-      path.setAttribute("stroke", palette[index % palette.length]);
-      path.setAttribute("stroke-width", "2");
-      refs.waveformChart.appendChild(path);
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", d);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", palette[(unitIndex * 4 + traceIndex) % palette.length]);
+        path.setAttribute("stroke-width", "2");
+        refs.waveformChart.appendChild(path);
+      });
+      
+      // 添加单位标签
+      const labelTop = svgText(padX, subplotY + 12, `${formatNumber(minY)} / ${formatNumber(maxY)} ${unit}`);
+      refs.waveformChart.appendChild(labelTop);
+      
+      // 保存子图上下文
+      subplotContexts.push({
+        unit,
+        y: subplotY,
+        height: subplotHeight,
+        minY,
+        maxY,
+        ySpan,
+        traces: unitTraces
+      });
+      
+      currentY += subplotHeight;
     });
-
-    const units = [...new Set(slicedTraces.map((trace) => trace.unit).filter(Boolean))];
-    const labelTop = svgText(padX, 12, `${formatNumber(maxY)} / ${formatNumber(minY)} ${units.join("/")}`);
-    const labelBottom = svgText(width - padX - 42, height - 4, `${formatNumber(minX)}s - ${formatNumber(maxX)}s`);
-    refs.waveformChart.appendChild(labelTop);
+    
+    // 添加时间标签
+    const labelBottom = svgText(width - padX - 42, 180 - 4, `${formatNumber(minX)}s - ${formatNumber(maxX)}s`);
     refs.waveformChart.appendChild(labelBottom);
-
+    
+    // 创建悬停组
     const hoverGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
     hoverGroup.setAttribute("id", "waveform-hover-group");
     hoverGroup.style.display = "none";
 
-    const crosshairV = svgLine(0, padY, 0, height - padY, "crosshair-v");
+    // 垂直线
+    const crosshairV = svgLine(0, 0, 0, 180, "crosshair-v");
     crosshairV.setAttribute("id", "crosshair-v");
     hoverGroup.appendChild(crosshairV);
 
+    // 为每个 trace 创建点
     slicedTraces.forEach((trace, index) => {
       const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
       dot.setAttribute("id", `trace-dot-${trace.probeId}`);
@@ -676,23 +703,41 @@
 
     refs.waveformChart.appendChild(hoverGroup);
 
+    // 点击区域
     const hitArea = document.createElementNS("http://www.w3.org/2000/svg", "rect");
     hitArea.setAttribute("x", String(padX));
-    hitArea.setAttribute("y", String(padY));
+    hitArea.setAttribute("y", "0");
     hitArea.setAttribute("width", String(width - padX * 2));
-    hitArea.setAttribute("height", String(height - padY * 2));
+    hitArea.setAttribute("height", "180");
     hitArea.setAttribute("fill", "transparent");
     hitArea.style.cursor = "crosshair";
     hitArea.addEventListener("mousemove", handleWaveformMouseMove);
     hitArea.addEventListener("mouseleave", handleWaveformMouseLeave);
     refs.waveformChart.appendChild(hitArea);
 
+    // 更新渲染上下文
+    state.waveformRenderContext = {
+      width,
+      height: 180,
+      padX,
+      padY,
+      minX,
+      maxX,
+      xSpan,
+      time,
+      slicedTraces,
+      palette,
+      view,
+      subplotContexts,
+      units
+    };
+
     if (state.waveformHover.active && state.waveformHover.timeIndex !== null) {
       updateWaveformHoverDisplay();
     }
   }
 
-  function appendWaveformGrid(width, height, padX, padY, minX, maxX, minY, maxY) {
+  function appendWaveformGrid(width, height, padX, padY, minX, maxX, minY, maxY, yOffset = 0) {
     const xTicks = 4;
     const yTicks = 4;
     const innerWidth = width - padX * 2;
@@ -700,13 +745,11 @@
 
     for (let index = 0; index <= xTicks; index += 1) {
       const x = padX + (innerWidth * index) / xTicks;
-      refs.waveformChart.appendChild(svgLine(x, padY, x, height - padY, index === 0 ? "axis" : "grid"));
-      const value = minX + ((maxX - minX) * index) / xTicks;
-      refs.waveformChart.appendChild(svgText(x - 10, height - 6, `${formatNumber(value)}s`));
+      refs.waveformChart.appendChild(svgLine(x, yOffset + padY, x, yOffset + height - padY, index === 0 ? "axis" : "grid"));
     }
 
     for (let index = 0; index <= yTicks; index += 1) {
-      const y = height - padY - (innerHeight * index) / yTicks;
+      const y = yOffset + height - padY - (innerHeight * index) / yTicks;
       refs.waveformChart.appendChild(svgLine(padX, y, width - padX, y, index === 0 ? "axis" : "grid"));
       const value = minY + ((maxY - minY) * index) / yTicks;
       refs.waveformChart.appendChild(svgText(2, y + 4, formatNumber(value)));
@@ -834,8 +877,18 @@
         return;
       }
 
+      // 找到对应的子图上下文
+      const subplotCtx = ctx.subplotContexts.find(subplot => 
+        subplot.traces.some(t => t.probeId === trace.probeId)
+      );
+      
+      if (!subplotCtx) {
+        dot.style.display = "none";
+        return;
+      }
+
       dot.style.display = "block";
-      const y = ctx.height - ctx.padY - ((value - ctx.minY) / ctx.ySpan) * (ctx.height - ctx.padY * 2);
+      const y = subplotCtx.y + subplotCtx.height - ctx.padY - ((value - subplotCtx.minY) / subplotCtx.ySpan) * (subplotCtx.height - ctx.padY * 2);
       dot.setAttribute("cx", x.toFixed(2));
       dot.setAttribute("cy", y.toFixed(2));
 
