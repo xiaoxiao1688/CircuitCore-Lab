@@ -594,8 +594,7 @@
     const points = slicedTraces.flatMap((trace) => trace.values || []);
     if (!points.length) {
       state.waveformRenderContext = null;
-      state.waveformHover = { active: false, timeIndex: null };
-      hideWaveformTooltip();
+      clearWaveformHover();
       return;
     }
 
@@ -779,13 +778,7 @@
   }
 
   function handleWaveformMouseLeave() {
-    state.waveformHover = { active: false, timeIndex: null };
-    hideWaveformTooltip();
-
-    const hoverGroup = document.getElementById("waveform-hover-group");
-    if (hoverGroup) {
-      hoverGroup.style.display = "none";
-    }
+    clearWaveformHover();
   }
 
   function updateWaveformHoverDisplay() {
@@ -801,15 +794,13 @@
 
     const timeIndex = state.waveformHover.timeIndex;
     if (timeIndex < 0 || timeIndex >= ctx.time.length) {
-      hideWaveformTooltip();
-      hoverGroup.style.display = "none";
+      clearWaveformHover();
       return;
     }
 
     const currentTime = ctx.time[timeIndex];
     if (currentTime === undefined || currentTime === null) {
-      hideWaveformTooltip();
-      hoverGroup.style.display = "none";
+      clearWaveformHover();
       return;
     }
 
@@ -904,6 +895,16 @@
     const tooltip = document.getElementById("waveform-tooltip");
     if (tooltip) {
       tooltip.style.display = "none";
+    }
+  }
+
+  function clearWaveformHover() {
+    state.waveformHover = { active: false, timeIndex: null };
+    hideWaveformTooltip();
+
+    const hoverGroup = document.getElementById("waveform-hover-group");
+    if (hoverGroup) {
+      hoverGroup.style.display = "none";
     }
   }
 
